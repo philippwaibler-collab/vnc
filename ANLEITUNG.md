@@ -46,9 +46,11 @@ der Wechsel ist also sofort da.
 Esc, Tab, Pfeile, Entf, Strg+Alt+Entf · *Anpassen* = ganzes Bild zeigen · ⚙ = Einstellungen ·
 ▴ blendet die Leiste aus (▾ oben rechts holt sie zurück).
 
-**IP, Port oder Passwort ändern:** lange auf `Bildschirm 1`/`2` drücken (oder ⚙).
+**Einstellungen (🔒 Passwort `wbbtx`):** ⚙ antippen oder lange auf eine Bildschirm-Taste drücken.
+Dort lassen sich für beide Tasten Bezeichnung, IP-Adresse, Port und VNC-Passwort ändern.
 Statt Port 5900 kann auch die Displaynummer eingegeben werden (1 → 5901).
-Die Standardwerte stehen oben in `MainActivity.java`.
+„Standardwerte“ stellt die ursprünglichen Adressen wieder her. Die Standardwerte und das
+Einstellungs-Passwort stehen oben in `MainActivity.java`.
 
 Bricht die Verbindung ab, versucht die App es alle 3 Sekunden erneut.
 

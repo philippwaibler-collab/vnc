@@ -25,6 +25,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
@@ -34,6 +35,8 @@ public class MainActivity extends Activity {
     private static final String[] DEF_HOST = {"192.168.100.110", "192.168.100.104"};
     private static final int[] DEF_PORT = {5900, 5900};
     private static final String[] DEF_PASS = {"wbbtx", "wbbtx"};
+    /** Passwort, mit dem die Einstellungen geschützt sind. */
+    private static final String SETTINGS_PASSWORD = "wbbtx";
     // ===================================================================================================
 
     private static final int ACCENT = 0xFF3D8BFD, PANEL = 0xFF1B2027, BTN = 0xFF2A313B, TEXT = 0xFFE6E9EE;
@@ -227,7 +230,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < 2; i++) {
             final int idx = i;
             screenBtn[i] = button(name(i), v -> { if (active != idx || clients[idx] == null) show(idx); });
-            screenBtn[i].setOnLongClickListener(v -> { editServer(idx); return true; });
+            screenBtn[i].setOnLongClickListener(v -> { openSettings(); return true; });
         }
         separator();
         modeBtn = button("", v -> {
@@ -255,7 +258,7 @@ public class MainActivity extends Activity {
         });
         separator();
         button("Anpassen", v -> vnc.fitToScreen());
-        button("⚙", v -> editServer(active));
+        button("⚙", v -> openSettings());
         button("▴", v -> setToolbarVisible(false));
 
         // Bildbereich mit Statusanzeige
@@ -385,39 +388,111 @@ public class MainActivity extends Activity {
         return e;
     }
 
-    private void editServer(int i) {
+    /** Einstellungen nur nach Eingabe des Passworts öffnen. */
+    private void openSettings() {
         LinearLayout f = new LinearLayout(this);
         f.setOrientation(LinearLayout.VERTICAL);
         f.setPadding(dp(22), dp(6), dp(22), 0);
-        EditText eName = field(f, "Name", name(i), InputType.TYPE_CLASS_TEXT);
-        EditText eHost = field(f, "IP-Adresse", host(i), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        EditText ePort = field(f, "Port (Standard 5900)", String.valueOf(port(i)), InputType.TYPE_CLASS_NUMBER);
-        EditText ePass = field(f, "Passwort", pass(i), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-
-        new AlertDialog.Builder(this)
-                .setTitle(name(i) + " einstellen")
+        EditText pw = field(f, "Passwort für die Einstellungen", "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        AlertDialog d = new AlertDialog.Builder(this)
+                .setTitle("🔒 Einstellungen")
                 .setView(f)
-                .setPositiveButton("Speichern", (d, w) -> {
-                    int p;
-                    try { p = Integer.parseInt(ePort.getText().toString().trim()); } catch (NumberFormatException ex) { p = 5900; }
-                    if (p > 0 && p < 100) p += 5900; // Displaynummer wie ":1" erlauben
-                    prefs.edit()
-                            .putString("name" + i, eName.getText().toString().trim().isEmpty() ? DEF_NAME[i] : eName.getText().toString().trim())
-                            .putString("host" + i, eHost.getText().toString().trim())
-                            .putInt("port" + i, p)
-                            .putString("pass" + i, ePass.getText().toString())
-                            .apply();
-                    updateButtons();
-                    if (clients[i] != null) { clients[i].close(); clients[i] = null; }
-                    if (i == active) connect(i);
-                })
-                .setNeutralButton("Standard", (d, w) -> {
-                    prefs.edit().remove("name" + i).remove("host" + i).remove("port" + i).remove("pass" + i).apply();
-                    updateButtons();
-                    if (clients[i] != null) { clients[i].close(); clients[i] = null; }
-                    if (i == active) connect(i);
+                .setPositiveButton("OK", (dlg, w) -> {
+                    if (SETTINGS_PASSWORD.equals(pw.getText().toString())) {
+                        editSettings();
+                    } else {
+                        new AlertDialog.Builder(this)
+                                .setTitle("Falsches Passwort")
+                                .setMessage("Die Einstellungen bleiben gesperrt.")
+                                .setPositiveButton("OK", null)
+                                .show();
+                    }
                 })
                 .setNegativeButton("Abbrechen", null)
-                .show();
+                .create();
+        // Tastatur direkt öffnen
+        d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        d.show();
+        pw.requestFocus();
+    }
+
+    private void header(LinearLayout parent, String text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        t.setTextColor(ACCENT);
+        t.setPadding(0, dp(18), 0, 0);
+        parent.addView(t);
+    }
+
+    /** Beide Bildschirme bearbeiten: Bezeichnung, IP-Adresse, Port, VNC-Passwort. */
+    private void editSettings() {
+        LinearLayout f = new LinearLayout(this);
+        f.setOrientation(LinearLayout.VERTICAL);
+        f.setPadding(dp(22), 0, dp(22), dp(10));
+        EditText[] eName = new EditText[2], eHost = new EditText[2], ePort = new EditText[2], ePass = new EditText[2];
+        for (int i = 0; i < 2; i++) {
+            header(f, "Taste " + (i + 1));
+            eName[i] = field(f, "Bezeichnung", name(i), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+            eHost[i] = field(f, "IP-Adresse", host(i), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+            ePort[i] = field(f, "Port (Standard 5900)", String.valueOf(port(i)), InputType.TYPE_CLASS_NUMBER);
+            ePass[i] = field(f, "VNC-Passwort", pass(i), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        }
+        ScrollView sv = new ScrollView(this);
+        sv.addView(f);
+
+        AlertDialog d = new AlertDialog.Builder(this)
+                .setTitle("Einstellungen")
+                .setView(sv)
+                .setPositiveButton("Speichern", null)   // wird unten belegt, damit bei Fehlern der Dialog offen bleibt
+                .setNeutralButton("Standardwerte", (dlg, w) -> {
+                    SharedPreferences.Editor e = prefs.edit();
+                    for (int i = 0; i < 2; i++) e.remove("name" + i).remove("host" + i).remove("port" + i).remove("pass" + i);
+                    e.apply();
+                    applySettings();
+                })
+                .setNegativeButton("Abbrechen", null)
+                .create();
+        d.show();
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            int[] ports = new int[2];
+            for (int i = 0; i < 2; i++) {
+                String h = eHost[i].getText().toString().trim();
+                if (!h.matches("[A-Za-z0-9.\\-:]+")) {
+                    eHost[i].setError("Bitte eine gültige IP-Adresse eingeben");
+                    eHost[i].requestFocus();
+                    return;
+                }
+                int p;
+                try { p = Integer.parseInt(ePort[i].getText().toString().trim()); } catch (NumberFormatException ex) { p = 5900; }
+                if (p > 0 && p < 100) p += 5900; // Displaynummer wie ":1" erlauben
+                if (p <= 0 || p > 65535) {
+                    ePort[i].setError("Port 1–65535");
+                    ePort[i].requestFocus();
+                    return;
+                }
+                ports[i] = p;
+            }
+            SharedPreferences.Editor e = prefs.edit();
+            for (int i = 0; i < 2; i++) {
+                String n = eName[i].getText().toString().trim();
+                e.putString("name" + i, n.isEmpty() ? DEF_NAME[i] : n)
+                 .putString("host" + i, eHost[i].getText().toString().trim())
+                 .putInt("port" + i, ports[i])
+                 .putString("pass" + i, ePass[i].getText().toString());
+            }
+            e.apply();
+            d.dismiss();
+            applySettings();
+        });
+    }
+
+    /** Neue Einstellungen übernehmen: Tasten beschriften, Verbindungen neu aufbauen. */
+    private void applySettings() {
+        updateButtons();
+        for (int i = 0; i < 2; i++) {
+            if (clients[i] != null) { clients[i].close(); clients[i] = null; }
+        }
+        connect(active);
     }
 }
