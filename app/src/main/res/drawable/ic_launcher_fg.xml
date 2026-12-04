@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Monitor mit Fingertipp, im sicheren Bereich (66 von 108 dp) des adaptiven Icons -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Bildschirmrahmen -->
+    <path android:fillColor="#3D8BFD"
+        android:pathData="M30,34h48a4,4 0 0 1 4,4v28a4,4 0 0 1 -4,4H30a4,4 0 0 1 -4,-4V38a4,4 0 0 1 4,-4z" />
+    <!-- Bildfläche -->
+    <path android:fillColor="#111418"
+        android:pathData="M31,39h46v26H31z" />
+    <!-- Standfuß -->
+    <path android:fillColor="#3D8BFD"
+        android:pathData="M48,70h12v5h6v3H42v-3h6z" />
+    <!-- Tipp-Kreis -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M54,52m-5,0a5,5 0 1 1 10,0a5,5 0 1 1 -10,0" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.5" android:fillColor="#00000000"
+        android:pathData="M54,52m-9,0a9,9 0 1 1 18,0a9,9 0 1 1 -18,0" />
+</vector>
