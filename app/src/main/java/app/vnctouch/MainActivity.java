@@ -31,7 +31,7 @@ import android.widget.TextView;
 public class MainActivity extends Activity {
 
     // ===================== Voreinstellungen (in der App per langem Druck änderbar) =====================
-    private static final String[] DEF_NAME = {"Bildschirm 1", "Bildschirm 2"};
+    private static final String[] DEF_NAME = {"POWERPACKER", "TURBOX"};
     private static final String[] DEF_HOST = {"192.168.100.110", "192.168.100.104"};
     private static final int[] DEF_PORT = {5900, 5900};
     private static final String[] DEF_PASS = {"wbbtx", "wbbtx"};
